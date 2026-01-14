@@ -1,0 +1,162 @@
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <ctime>
+
+using namespace std;
+
+struct card {
+    string card_name;
+    string suit;
+    int value;
+};
+
+// Function to shuffle the deck
+void shuffleDeck(card* deck, int size) {
+    for (int i = 0; i < size; i++) {
+        int r = rand() % size;
+        card temp = deck[i];
+        deck[i] = deck[r];
+        deck[r] = temp;
+    }
+}
+
+// Calculate hand total (Ace = 1 or 11)
+int handValue(card* hand, int count) {
+    int total = 0;
+    int aces = 0;
+
+    for (int i = 0; i < count; i++) {
+        total += hand[i].value;
+        if (hand[i].card_name == "Ace")
+            aces++;
+    }
+
+    // Adjust for aces
+    while (total > 21 && aces > 0) {
+        total -= 10;
+        aces--;
+    }
+
+    return total;
+}
+
+int main() {
+    srand(time(0));
+
+    const int deckSize = 52;
+    card* deck = new card[deckSize];
+
+    int index = 0;
+
+    // Build deck
+    for (int suit = 1; suit <= 4; suit++) {
+        for (int i = 1; i <= 13; i++) {
+
+            deck[index].suit =
+                (suit == 1) ? "Hearts" :
+                (suit == 2) ? "Clubs" :
+                (suit == 3) ? "Diamonds" : "Spades";
+
+            switch (i) {
+                case 1:
+                    deck[index].card_name = "Ace";
+                    deck[index].value = 11;
+                    break;
+                case 11:
+                    deck[index].card_name = "Jack";
+                    deck[index].value = 10;
+                    break;
+                case 12:
+                    deck[index].card_name = "Queen";
+                    deck[index].value = 10;
+                    break;
+                case 13:
+                    deck[index].card_name = "King";
+                    deck[index].value = 10;
+                    break;
+                default:
+                    deck[index].card_name = to_string(i);
+                    deck[index].value = i;
+            }
+            index++;
+        }
+    }
+
+    shuffleDeck(deck, deckSize);
+
+    // Hands
+    card* playerHand = new card[11];
+    card* dealerHand = new card[11];
+
+    int playerCount = 0, dealerCount = 0;
+    int deckPos = 0;
+
+    // Initial deal
+    playerHand[playerCount++] = deck[deckPos++];
+    dealerHand[dealerCount++] = deck[deckPos++];
+    playerHand[playerCount++] = deck[deckPos++];
+    dealerHand[dealerCount++] = deck[deckPos++];
+
+    cout << "Dealer shows: "
+         << dealerHand[0].card_name << " of "
+         << dealerHand[0].suit << endl;
+
+    // Player turn
+    char choice;
+    do {
+        cout << "\nYour hand:\n";
+        for (int i = 0; i < playerCount; i++) {
+            cout << playerHand[i].card_name << " of "
+                 << playerHand[i].suit << endl;
+        }
+
+        int playerTotal = handValue(playerHand, playerCount);
+        cout << "Total: " << playerTotal << endl;
+
+        if (playerTotal >= 21)
+            break;
+
+        cout << "Hit (h) or Stand (s)? ";
+        cin >> choice;
+
+        if (choice == 'h') {
+            playerHand[playerCount++] = deck[deckPos++];
+        }
+
+    } while (choice == 'h');
+
+    int playerTotal = handValue(playerHand, playerCount);
+    if (playerTotal > 21) {
+        cout << "\nYou bust! Dealer wins.\n";
+    } else {
+        // Dealer turn
+        while (handValue(dealerHand, dealerCount) < 17) {
+            dealerHand[dealerCount++] = deck[deckPos++];
+        }
+
+        int dealerTotal = handValue(dealerHand, dealerCount);
+
+        cout << "\nDealer hand:\n";
+        for (int i = 0; i < dealerCount; i++) {
+            cout << dealerHand[i].card_name << " of "
+                 << dealerHand[i].suit << endl;
+        }
+
+        cout << "Dealer total: " << dealerTotal << endl;
+
+        if (dealerTotal > 21 || playerTotal > dealerTotal)
+            cout << "\nYou win!\n";
+        else if (playerTotal < dealerTotal)
+            cout << "\nDealer wins.\n";
+        else
+            cout << "\nPush (tie).\n";
+    }
+
+    // Free memory
+    delete[] deck;
+    delete[] playerHand;
+    delete[] dealerHand;
+
+    return 0;
+}
